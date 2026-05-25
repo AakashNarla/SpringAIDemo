@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simpsons Trivia GPT - Powered by Spring AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Simpsons Color Palette */
+        :root {
+            --simpsons-yellow: #FDD835;
+            --simpsons-orange: #FF6B35;
+            --simpsons-blue: #003DA5;
+            --simpsons-pink: #FF1493;
+            --simpsons-green: #00CC00;
+            --simpsons-purple: #9C27B0;
+            --simpsons-black: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, var(--simpsons-yellow) 0%, var(--simpsons-orange) 50%, var(--simpsons-blue) 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background elements */
+        .background-animation {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .floating-donut {
+            position: absolute;
+            font-size: 3rem;
+            animation: float 6s ease-in-out infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 15px;
+            padding: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Left side - Chat area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 4px solid var(--simpsons-blue);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-header {
+            background: linear-gradient(90deg, var(--simpsons-yellow) 0%, var(--simpsons-orange) 100%);
+            color: var(--simpsons-black);
+            padding: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 4px solid var(--simpsons-blue);
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+        }
+
+        .spring-brand {
+            font-size: 14px;
+            font-weight: normal;
+            margin-top: 5px;
+            color: var(--simpsons-blue);
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 15px;
+            max-width: 80%;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            background: linear-gradient(90deg, var(--simpsons-blue), var(--simpsons-purple));
+            color: white;
+            align-self: flex-end;
+            border-radius: 15px 15px 0 15px;
+            box-shadow: 0 4px 12px rgba(0, 61, 165, 0.3);
+        }
+
+        .ai-message {
+            background: linear-gradient(90deg, var(--simpsons-yellow), var(--simpsons-orange));
+            color: var(--simpsons-black);
+            align-self: flex-start;
+            border-radius: 15px 15px 15px 0;
+            border: 2px solid var(--simpsons-pink);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+        }
+
+        .loading {
+            display: flex;
+            gap: 5px;
+            padding: 15px;
+        }
+
+        .loading span {
+            width: 8px;
+            height: 8px;
+            background: var(--simpsons-blue);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+
+        .loading span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .input-area {
+            padding: 20px;
+            background: linear-gradient(90deg, rgba(253, 216, 53, 0.1), rgba(255, 107, 53, 0.1));
+            border-top: 3px solid var(--simpsons-yellow);
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid var(--simpsons-blue);
+            border-radius: 25px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: var(--simpsons-orange);
+            box-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+            background: linear-gradient(90deg, rgba(253, 216, 53, 0.2), rgba(255, 107, 53, 0.2));
+        }
+
+        .send-btn {
+            padding: 12px 24px;
+            background: linear-gradient(90deg, var(--simpsons-pink), var(--simpsons-purple));
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(255, 20, 147, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 20, 147, 0.5);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Right side - History */
+        .history-area {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 4px solid var(--simpsons-pink);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        .history-header {
+            background: linear-gradient(90deg, var(--simpsons-pink), var(--simpsons-purple));
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 3px solid var(--simpsons-blue);
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-item {
+            padding: 10px 12px;
+            background: linear-gradient(90deg, var(--simpsons-yellow), var(--simpsons-orange));
+            border: 2px solid var(--simpsons-blue);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            color: var(--simpsons-black);
+            font-weight: bold;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-item:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 4px 12px rgba(0, 61, 165, 0.4);
+            background: linear-gradient(90deg, var(--simpsons-orange), var(--simpsons-pink));
+            border-color: var(--simpsons-pink);
+        }
+
+        .history-item.active {
+            background: linear-gradient(90deg, var(--simpsons-pink), var(--simpsons-purple));
+            color: white;
+            transform: translateX(5px);
+            box-shadow: 0 6px 16px rgba(255, 20, 147, 0.5);
+        }
+
+        .clear-history-btn {
+            margin: 10px;
+            padding: 10px;
+            background: linear-gradient(90deg, var(--simpsons-blue), var(--simpsons-green));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .clear-history-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 204, 0, 0.4);
+        }
+
+        /* Celebration effects */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .firecracker {
+            position: fixed;
+            font-size: 20px;
+            animation: explode 1s ease-out forwards;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        @keyframes explode {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0);
+            }
+        }
+
+        /* Scrollbar styling */
+        .messages-container::-webkit-scrollbar,
+        .history-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages-container::-webkit-scrollbar-track,
+        .history-list::-webkit-scrollbar-track {
+            background: rgba(253, 216, 53, 0.1);
+            border-radius: 10px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb,
+        .history-list::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--simpsons-yellow), var(--simpsons-orange));
+            border-radius: 10px;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+            gap: 10px;
+        }
+
+        .empty-state-emoji {
+            font-size: 3rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Homer's signature */
+        .homer-signature {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            font-size: 80px;
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-animation">
+        <div class="floating-donut" style="left: 10%; top: 20%;">🍩</div>
+        <div class="floating-donut" style="left: 80%; top: 60%; animation-delay: 2s;">🍺</div>
+        <div class="floating-donut" style="left: 50%; top: 10%; animation-delay: 4s;">📺</div>
+    </div>
+
+    <div class="homer-signature">D'oh!</div>
+
+    <div class="container">
+        <!-- Chat Area -->
+        <div class="chat-area">
+            <div class="chat-header">
+                🍞 Simpsons Trivia GPT
+                <div class="spring-brand">Powered by Spring Boot & Spring AI 🚀</div>
+            </div>
+            <div class="messages-container"></div>
+            <div class="input-area">
+                <input type="text" id="triviaInput" placeholder="Ask something fun about The Simpsons or anything else! 🎤" />
+                <button class="send-btn" id="sendBtn">Send ✨</button>
+            </div>
+        </div>
+
+        <!-- History Area -->
+        <div class="history-area">
+            <div class="history-header">📜 Past Questions</div>
+            <div class="history-list"></div>
+            <button class="clear-history-btn" id="clearHistoryBtn">Clear History 🧹</button>
+        </div>
+    </div>
+
+    <script>
+        const messagesContainer = document.querySelector('.messages-container');
+        const historyList = document.querySelector('.history-list');
+        const triviaInput = document.getElementById('triviaInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        const STORAGE_KEY = 'simpsons_trivia_history';
+        const API_URL = '/api/trivia';
+
+        let history = [];
+        let currentIndex = null;
+
+        // Load history from local storage
+        function loadHistory() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            history = stored ? JSON.parse(stored) : [];
+            renderHistory();
+        }
+
+        // Save history to local storage
+        function saveHistory() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        }
+
+        // Render history in the sidebar
+        function renderHistory() {
+            historyList.innerHTML = '';
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="empty-state"><div class="empty-state-emoji">😴</div><p>No questions yet</p></div>';
+                return;
+            }
+            history.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                if (currentIndex === index) div.classList.add('active');
+                div.textContent = item.question;
+                div.onclick = () => displayHistoryItem(index);
+                historyList.appendChild(div);
+            });
+        }
+
+        // Display a past question/answer
+        function displayHistoryItem(index) {
+            currentIndex = index;
+            const item = history[index];
+            messagesContainer.innerHTML = '';
+
+            // Show user message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user-message';
+            userMsg.textContent = item.question;
+            messagesContainer.appendChild(userMsg);
+
+            // Show AI response
+            const aiMsg = document.createElement('div');
+            aiMsg.className = 'message ai-message';
+            aiMsg.textContent = item.answer;
+            messagesContainer.appendChild(aiMsg);
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            renderHistory();
+        }
+
+        // Add message to chat
+        function addMessage(content, isUser) {
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            messageEl.textContent = content;
+            messagesContainer.appendChild(messageEl);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Show loading indicator
+        function showLoading() {
+            const loadingEl = document.createElement('div');
+            loadingEl.className = 'loading';
+            loadingEl.id = 'loading';
+            loadingEl.innerHTML = '<span></span><span></span><span></span>';
+            messagesContainer.appendChild(loadingEl);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Remove loading indicator
+        function removeLoading() {
+            const loading = document.getElementById('loading');
+            if (loading) loading.remove();
+        }
+
+        // Send trivia question
+        async function sendQuestion() {
+            const question = triviaInput.value.trim();
+            if (!question) return;
+
+            currentIndex = null;
+            messagesContainer.innerHTML = '';
+            addMessage(question, true);
+            showLoading();
+            triviaInput.value = '';
+            triviaInput.focus();
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+
+                if (!response.ok) throw new Error('API Error');
+                const data = await response.json();
+
+                removeLoading();
+                addMessage(data.answer, false);
+
+                // Add to history
+                history.unshift(data);
+                saveHistory();
+                renderHistory();
+
+                // Celebrate if it's a Simpsons question
+                if (question.toLowerCase().includes('simpsons')) {
+                    celebrate();
+                }
+            } catch (error) {
+                removeLoading();
+                addMessage('D\'oh! Something went wrong. Make sure Spring AI is running! 🤖', false);
+                console.error('Error:', error);
+            }
+        }
+
+        // Celebration effects
+        function celebrate() {
+            // Firecrackers
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const firecracker = document.createElement('div');
+                    firecracker.className = 'firecracker';
+                    firecracker.textContent = '💥';
+                    firecracker.style.left = Math.random() * window.innerWidth + 'px';
+                    firecracker.style.top = Math.random() * window.innerHeight + 'px';
+                    firecracker.style.setProperty('--tx', (Math.random() - 0.5) * 200 + 'px');
+                    firecracker.style.setProperty('--ty', (Math.random() - 0.5) * 200 + 'px');
+                    document.body.appendChild(firecracker);
+                    setTimeout(() => firecracker.remove(), 1000);
+                }, i * 100);
+            }
+
+            // Confetti
+            for (let i = 0; i < 20; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * window.innerWidth + 'px';
+                confetti.style.top = '-10px';
+                //confetti.style.background = [var(--simpsons-yellow), var(--simpsons-orange), var(--simpsons-pink)][Math.floor(Math.random() * 3)];
+                confetti.style.animation = `fall ${2 + Math.random() * 2}s linear forwards`;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+
+        // Clear history
+        clearHistoryBtn.addEventListener('click', () => {
+            if (confirm('Clear all trivia history? 🧹')) {
+                history = [];
+                currentIndex = null;
+                saveHistory();
+                renderHistory();
+                messagesContainer.innerHTML = '<div class="empty-state"><div class="empty-state-emoji">✨</div><p>Ready for new questions!</p></div>';
+            }
+        });
+
+        // Event listeners
+        sendBtn.addEventListener('click', sendQuestion);
+        triviaInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendQuestion();
+        });
+
+        // Initialize
+        loadHistory();
+        if (history.length === 0) {
+            messagesContainer.innerHTML = '<div class="empty-state"><div class="empty-state-emoji">🍞</div><p>Welcome to Simpsons Trivia GPT!</p><p>Ask me anything!</p></div>';
+        }
+    </script>
+</body>
+</html>
+
